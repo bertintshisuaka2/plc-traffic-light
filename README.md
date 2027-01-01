@@ -11,7 +11,11 @@ Open `index.html` in a browser. There is nothing to install or build. Keep `core
 | `index.html` | The app: front page, styles, traffic simulation and live ladder drawing |
 | `core.js` | The control logic and the code and ladder generator for every PLC |
 | `allen-bradley/` | Ready-made Allen-Bradley programs and setup notes, using the default timings |
+| `ladder/` | Full ladder diagram for each of the 14 PLC options, as SVG pictures with the default timings |
 | `tests/` | Logic tests, run with Node.js |
+
+## Ladder diagrams
+[Siemens](ladder/s7.svg) · [CompactLogix / ControlLogix](ladder/logix.svg) · [Micro850 / Micro870](ladder/m800.svg) · [MicroLogix / SLC 500](ladder/slc.svg) · [Mitsubishi FX5U / iQ-R](ladder/fx5.svg) · [Mitsubishi FX3](ladder/fx3.svg) · [Omron](ladder/omron.svg) · [Delta](ladder/delta.svg) · [Schneider](ladder/schneider.svg) · [Beckhoff](ladder/beckhoff.svg) · [CODESYS](ladder/codesys.svg) · [LS Electric](ladder/ls.svg) · [OpenPLC](ladder/openplc.svg) · [Other](ladder/other.svg)
 
 ## Test it
 ```
