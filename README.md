@@ -8,7 +8,7 @@ Open `index.html` in a browser. There is nothing to install or build. Keep `core
 ## Files
 | File | What it is |
 |---|---|
-| `index.html` | The app: page, styles, traffic simulation and live ladder drawing |
+| `index.html` | The app: front page, styles, traffic simulation and live ladder drawing |
 | `core.js` | The control logic and the code and ladder generator for every PLC |
 | `allen-bradley/` | Ready-made Allen-Bradley programs and setup notes, using the default timings |
 | `tests/` | Logic tests, run with Node.js |
