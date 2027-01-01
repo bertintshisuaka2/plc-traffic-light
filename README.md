@@ -12,7 +12,11 @@ Open `index.html` in a browser. There is nothing to install or build. Keep `core
 | `core.js` | The control logic and the code and ladder generator for every PLC |
 | `allen-bradley/` | Ready-made Allen-Bradley programs and setup notes, using the default timings |
 | `ladder/` | Full ladder diagram for each of the 14 PLC options, as SVG pictures with the default timings |
+| `home-build/` | Build your own PLC with an Arduino Uno: guide, wiring diagram and program |
 | `tests/` | Logic tests, run with Node.js |
+
+## Build it at home
+Follow [home-build/HOME-BUILD.md](home-build/HOME-BUILD.md).
 
 ## Ladder diagrams
 [Siemens](ladder/s7.svg) · [CompactLogix / ControlLogix](ladder/logix.svg) · [Micro850 / Micro870](ladder/m800.svg) · [MicroLogix / SLC 500](ladder/slc.svg) · [Mitsubishi FX5U / iQ-R](ladder/fx5.svg) · [Mitsubishi FX3](ladder/fx3.svg) · [Omron](ladder/omron.svg) · [Delta](ladder/delta.svg) · [Schneider](ladder/schneider.svg) · [Beckhoff](ladder/beckhoff.svg) · [CODESYS](ladder/codesys.svg) · [LS Electric](ladder/ls.svg) · [OpenPLC](ladder/openplc.svg) · [Other](ladder/other.svg)

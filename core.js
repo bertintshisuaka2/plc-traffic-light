@@ -248,7 +248,7 @@ CONFIGURATION Config0
   END_RESOURCE
 END_CONFIGURATION
 `,
-    how: () => ['Save the code as TrafficLight.st.', 'In the OpenPLC Runtime web page, open Programs and upload the file.', 'Check which pins your board uses for the addresses below, then start the PLC.'] },
+    how: () => ['In OpenPLC Editor 4, create a Structured Text program named TrafficLight and add the variables with the addresses below. Paste the part from Run := to the last line before END_PROGRAM.', 'Choose your board or runtime, and change the addresses to the ones the editor lists for your pins.', 'The full file is for the older Runtime 3 web page (Programs, then upload). On a Raspberry Pi there, start the inputs at %IX0.2, because the first two input pins are always pulled ON.'] },
   { id: 'other', maker: 'Other brand', model: 'Any other PLC', sw: 'your PLC software', lang: 'Structured Text', io: loc(i => `Your input ${i + 1}`, i => `Your output ${i + 1}`), code: c => body(c, { pulse: 'Clock_100ms' }) + '\n',
     how: () => ['Connect the I/O names to your own inputs and outputs.', vars({ pulse: 1 }), 'Replace Clock_100ms with your PLC\'s 100 ms clock bit: on for 50 ms, off for 50 ms. Almost every PLC has one.', 'It uses no timer blocks, so it suits brands such as Keyence, Panasonic, Fatek and Omron CP or CJ. Keep the scan time under 50 ms.'] },
 ];
