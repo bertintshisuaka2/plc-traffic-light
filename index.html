@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PLC traffic light simulator</title>
-<meta name="claude:search" content="An interactive traffic light simulator for learning PLC programming. A navy and vanilla front page shows a drawn PLC wired to working signals. Below it, a drawn road intersection with live ladder logic and moving cars and pedestrians is controlled by a simulated PLC with start, stop, pedestrian button and vehicle sensors. People change the timings, watch the inputs, outputs and timing chart, and see live ladder diagrams and the complete code for every PLC on one page, covering Siemens, Allen-Bradley, Mitsubishi, Omron, Delta, Schneider, Beckhoff, CODESYS and other PLCs.">
+<meta name="claude:search" content="An interactive traffic light simulator for learning PLC programming. A navy and vanilla front page shows a drawn PLC wired to working signals. Below it, a drawn road intersection with live ladder logic and moving cars and pedestrians is controlled by a simulated PLC with start, stop, pedestrian button and vehicle sensors. People change the timings, watch the inputs, outputs and timing chart, and see live ladder diagrams and the complete code for every PLC on one page, covering Siemens, Allen-Bradley, Mitsubishi, Omron, Delta, Schneider, Beckhoff, CODESYS and other PLCs. An Ask AI chat explains the program and can adjust the timings.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1216);--ink:light-dark(#12161c,#eef1f4);--soft:light-dark(#eef0f2,#1c2128);--line:light-dark(#c9ced4,#3a424c);--live:light-dark(#12883f,#3ee07f);--sign:light-dark(#1b3a73,#14294f);--act:light-dark(#1b3a73,#ffe9b8);--actink:light-dark(#fff,#0f1216)}
@@ -22,6 +22,8 @@ p{max-width:68ch;margin:0 0 12px}
 #rig{width:100%;display:block}#rig text{font-weight:600}
 @media(max-width:640px){.front{grid-template-columns:minmax(0,1fr);padding-block:24px}}
 #peek{background:light-dark(#fff6e0,#12161d)}#peek .rung{border-color:light-dark(#dccfae,#3a424c)}
+#ai p{max-width:80ch}#asks>*{flex:0 1 auto;text-align:left}#aiq{width:100%;border:1px solid #ffffff66;border-radius:8px;background:#fff6e0;color:#12203f;padding:10px 12px;font:inherit;margin:6px 0 10px;resize:vertical}#aif .row>*{flex:0 1 auto}#aisend{background:#fff3d6;color:#0f2044;min-width:110px}#ai button:disabled{opacity:.55;cursor:default}
+.msg{border-radius:10px;padding:12px 16px;margin:0 0 12px;max-width:860px;overflow-wrap:anywhere;white-space:pre-wrap}.msg.a{background:#fff6e0;color:#12203f}.msg.u{border:1px solid #ffffff66;margin-left:auto;width:fit-content;max-width:min(620px,92%)}.msg pre{background:#12203f;color:#fff6e0;margin:10px 0;white-space:pre}
 .stage{display:grid;gap:12px 24px;align-items:start;grid-template:"s c" auto "s i" 1fr/minmax(0,1.15fr) minmax(0,1fr)}.stage>div{grid-area:c}.stage>.io{grid-area:i}
 #scene{grid-area:s;width:100%;display:block;border-radius:10px;background:#7fa35f}
 button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px}
@@ -63,7 +65,7 @@ pre{margin:0;background:var(--soft);padding:14px;border-radius:8px;overflow:auto
 <header class="front">
 <div><h1>PLC traffic light</h1>
 <p>Run a working junction in your browser, watch the PLC make every decision, then take the program for your own controller.</p>
-<div class="row"><a class="go" href="#sim">Open the simulator</a><a class="go alt2" href="#program" data-tab="ld">See the ladder logic</a><a class="go alt2" href="#program" data-tab="all">Get the PLC code</a></div>
+<div class="row"><a class="go" href="#sim">Open the simulator</a><a class="go alt2" href="#program" data-tab="ld">See the ladder logic</a><a class="go alt2" href="#program" data-tab="all">Get the PLC code</a><a class="go alt2" href="#ai">Ask AI</a></div>
 <h2>Choose your PLC</h2><nav id="brands" aria-label="Choose your PLC"></nav></div>
 <svg id="rig" viewBox="0 0 640 540" role="img" aria-label="A PLC wired to North-South, East-West and pedestrian signals, working live"></svg>
 </header>
@@ -103,6 +105,13 @@ pre{margin:0;background:var(--soft);padding:14px;border-radius:8px;overflow:auto
 <h3>Before you use it on hardware</h3>
 <p>The simulator runs the same sequence as the code, but it is not an emulator of each brand's PLC. Build and test in your PLC software first. Example addresses must match your own modules. A public road needs a certified traffic controller with an independent conflict monitor.</p>
 </section>
+<section class="hero" id="ai"><h2>Ask AI</h2>
+<p>Ask about the ladder, the code, wiring or a fault. Claude can see your chosen PLC, its program, your timings and what the simulator is doing. It can also change the timings for you.</p>
+<div class="row" id="asks"></div>
+<div id="chat" aria-live="polite"></div>
+<form id="aif"><label for="aiq"><b>Your question</b></label><textarea id="aiq" rows="3" maxlength="4000" placeholder="Why does North-South stay green?"></textarea>
+<div class="row"><button id="aisend" type="submit">Ask</button><button class="ghost" id="aistop" type="button" hidden>Stop answer</button><button class="ghost" id="aiundo" type="button" hidden>Undo timing change</button><button class="ghost" id="aiclear" type="button" hidden>Clear chat</button></div></form>
+<p id="ainote" role="status"></p></section>
 <script src="core.js"></script>
 <script>
 {
@@ -308,12 +317,13 @@ function sync() {
 }
 $('times').innerHTML = FIELDS.map(([k, n, a, b]) => `<label>${n} (s)<input type="number" id="t${k}" min="${a}" max="${b}" step="1" inputmode="numeric"></label>`).join('') + '<button class="dark" id="defs">Restore defaults</button>';
 $('plc').innerHTML = PLCS.map(p => `<option value="${p.id}">${p.maker}: ${p.model}</option>`).join('');
-$('times').addEventListener('change', e => {
-  const f = FIELDS.find(f => 't' + f[0] === e.target.id); if (!f) return;
-  const c = UI.cfg; c[f[0]] = Math.min(f[3], Math.max(f[2], Math.round(+e.target.value) || DEF[f[0]]));
-  if (c.gMax <= c.gMin) f[0] === 'gMin' ? c.gMax = c.gMin + 1 : c.gMin = Math.max(4, c.gMax - 1);
+function setTimes(want) {
+  const c = UI.cfg;
+  for (const [k, , a, b] of FIELDS) if (want[k] != null && Number.isFinite(+want[k])) c[k] = Math.min(b, Math.max(a, Math.round(+want[k])));
+  if (c.gMax <= c.gMin) want.gMax == null ? c.gMax = c.gMin + 1 : c.gMin = Math.max(4, c.gMax - 1);
   sync(); code(); save();
-});
+}
+$('times').addEventListener('change', e => { const f = FIELDS.find(f => 't' + f[0] === e.target.id); if (f) setTimes({ [f[0]]: +e.target.value || DEF[f[0]] }); });
 $('defs').onclick = () => { UI.cfg = { ...DEF }; sync(); code(); save(); };
 ['fns', 'few'].forEach(i => $(i).oninput = e => { UI[i] = +e.target.value; save(); });
 ['sns', 'sew'].forEach(i => $(i).onchange = e => { UI[i] = e.target.value; save(); });
@@ -353,6 +363,8 @@ function boot(d) {
   let s = d?.ui; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
   if (s) { Object.assign(UI, s, { cfg: { ...DEF, ...s.cfg } }); if (calm) UI.speed = 0; }
   if (!target()) UI.plc = 's7';
+  if (Array.isArray(d?.chat)) { chat = d.chat.filter(m => m && typeof m.content === 'string'); chat.forEach(m => addMsg(m.role, m.content)); aiState(); }
+  if (d?.draft && !$('aiq').value) $('aiq').value = d.draft;
   ground(); rig(); sync(); code(); reset(); draw();
   let prev = performance.now(), acc = 0;
   requestAnimationFrame(function f(now) {
@@ -361,8 +373,77 @@ function boot(d) {
     if (go) draw(); requestAnimationFrame(f);
   });
 }
+// ----- Ask AI -----
+const ASKS = ['Explain what the PLC is doing right now', 'Explain the ladder for my PLC in simple words', 'Set good timings for a busy side road', 'My lights will not start. Help me find the fault', 'Help me wire the Arduino home build'];
+let chat = [], sample = null, aiTools = false, ctl = null, undo = null;
+$('asks').innerHTML = ASKS.map(a => `<button class="ghost" type="button">${a}</button>`).join('');
+function bubble(el, text) {                       // text only: fenced parts become code blocks
+  el.textContent = '';
+  text.split(/```[^\n`]*\n?/).forEach((t, i) => { if (!t.trim()) return; const n = document.createElement(i % 2 ? 'pre' : 'span'); n.textContent = i % 2 ? t.trimEnd() : t.trim(); el.append(n); });
+}
+function addMsg(role, text) { const d = document.createElement('div'); d.className = 'msg ' + (role === 'user' ? 'u' : 'a'); bubble(d, text); $('chat').append(d); return d; }
+function aiState() {
+  const on = !!sample && !ctl;
+  $('aisend').disabled = !on; document.querySelectorAll('#asks button').forEach(b => b.disabled = !on);
+  $('aistop').hidden = !ctl; $('aiundo').hidden = !undo || !!ctl; $('aiclear').hidden = !chat.length || !!ctl;
+}
+const note = t => $('ainote').textContent = t;
+function context() {
+  const p = target();
+  return `You are the helper inside a PLC traffic light simulator web page. Answer the visitor's questions about PLCs, this program, its ladder, wiring, faults and the home build.
+Rules: use simple, short English and answer in the visitor's language. Plain text only, no Markdown except triple-backtick fences around code. Use only the facts below for this project, and say so when you are unsure. These programs were tested in simulation but have not been compiled in PLC makers' software or run on real PLCs. The home build is for LEDs at 5 V only: never help connect it to mains or real road signals. ${aiTools ? 'When the visitor asks you to change timings, call set_timings, then say what changed and why.' : 'You cannot change the page; tell the visitor which values to type under Timings.'}
+
+CHOSEN PLC: ${p.maker} ${p.model}, ${p.sw}, ${p.lang}
+LOADING STEPS: ${p.how(UI.cfg).join(' ')}
+I/O: ${[...INS, ...OUTS].map((x, i) => `${x[0]} = ${p.io(i)} (${x[1]})`).join('; ')}
+TIMINGS in seconds (allowed range): ${FIELDS.map(([k, n, a, b]) => `${k} "${n}" = ${UI.cfg[k]} (${a}-${b})`).join('; ')}
+HOW IT WORKS: steps ${STEPS.map((n, i) => `${i} ${n}`).join(', ')}. North-South is the main road and keeps green until a car on East-West (EW_Call) or a pedestrian (PedReq) is waiting. Green ends after the minimum green once no car is seen for the no-car gap, or at the maximum green. The Stop input must be ON for the PLC to run.
+SIMULATOR NOW: ${plc.Run ? 'running' : 'stopped'}${UI.speed ? '' : ' (paused)'}, step ${plc.StepNo} ${STEPS[plc.StepNo]} for ${(plc.step / 1000).toFixed(1)} s. ${why()} Inputs ON: ${INS.filter(x => plc.inp[x[0]]).map(x => x[0]).join(', ') || 'none'}. Outputs ON: ${OUTS.filter(x => plc[x[0]]).map(x => x[0]).join(', ')}. EW_Call ${plc.EW_Call}, PedReq ${plc.PedReq}. Sensors: North-South ${UI.sns}, East-West ${UI.sew}. Traffic in cars per minute: North-South ${UI.fns}, East-West ${UI.few}.
+HOME BUILD (Arduino Uno, file home-build/PLC_TrafficLight.ino): inputs switch to GND with no resistor: D2 Start (normally open), D3 Stop (normally closed), D4 Pedestrian, D5 North-South car, D6 East-West car. Outputs each go through a 220 ohm resistor to the LED long leg, short leg to GND: D7 D8 D9 North-South red yellow green, D10 D11 D12 East-West red yellow green, A0 Walk, A1 Don't Walk.
+LADDER RUNGS (XIC normally open contact, XIO normally closed, OTE coil, brackets are parallel branches, times in ms):
+${rungs(p, UI.cfg).map(([n, t], i) => `${i + 1}. ${n}: ${t}`).join('\n')}
+TEXT CODE:
+${p.code(UI.cfg)}`;
+}
+const AIERR = { rate_limited: 'Claude is busy or you have reached your usage limit. Try again later.', session_expired: 'Please sign in to Claude again, then retry.', refused: 'Claude could not answer that. Try asking it another way.', not_granted: 'AI is off because permission was not given. Reload the page to be asked again.', sampling_disabled: 'AI is not available for this account.' };
+async function ask(q) {
+  q = q.trim(); if (!q || !sample || ctl) return;
+  ctl = new AbortController(); undo = null; note('');
+  chat.push({ role: 'user', content: q }); addMsg('user', q);
+  const out = addMsg('assistant', 'Thinking...'); aiState();
+  let changed = false; const before = { ...UI.cfg };
+  const opts = { cache: false, signal: ctl.signal, onText: ({ text }) => bubble(out, text) };
+  if (aiTools) opts.tools = [{
+    name: 'set_timings', description: 'Change one or more traffic light timings, in whole seconds. Values are limited to the allowed ranges. Returns the timings now in use.',
+    inputSchema: { type: 'object', properties: Object.fromEntries(FIELDS.map(([k, n, a, b]) => [k, { type: 'integer', minimum: a, maximum: b, description: n }])) },
+    execute: input => { setTimes(input); changed = true; return { ...UI.cfg }; },
+  }];
+  try {
+    const { text, truncated } = await sample([{ role: 'user', content: context() }, ...chat.slice(-13)], opts);
+    bubble(out, text); chat.push({ role: 'assistant', content: text });
+    if (truncated) note('The answer was cut short. Ask for a smaller part.');
+  } catch (e) {
+    if (e?.text) { bubble(out, e.text); chat.push({ role: 'assistant', content: e.text }); } else { out.remove(); chat.pop(); $('chat').lastChild?.remove(); if (!$('aiq').value) $('aiq').value = q; }
+    if (e?.code !== 'cancelled') note(AIERR[e?.code] || 'The answer did not arrive. Please try again.');
+    if (/not_granted|sampling_disabled|not_declared|capability_/.test(e?.code)) sample = null;
+  }
+  if (changed) { undo = before; note('Timings changed. The simulation and all PLC code now use them.'); }
+  ctl = null; aiState();
+}
+$('asks').onclick = e => { if (e.target.tagName === 'BUTTON') ask(e.target.textContent); };
+$('aif').onsubmit = e => { e.preventDefault(); if (!sample || ctl) return; const q = $('aiq').value; $('aiq').value = ''; ask(q); };
+$('aiq').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('aif').requestSubmit(); } };
+$('aistop').onclick = () => ctl?.abort();
+$('aiundo').onclick = () => { UI.cfg = { ...undo }; undo = null; sync(); code(); save(); note('Timings restored.'); aiState(); };
+$('aiclear').onclick = () => { chat = []; $('chat').textContent = ''; note(''); aiState(); };
+(async () => {
+  note('Connecting to Claude...'); aiState();
+  try { sample = await window.claude?.use?.('sample') ?? null; aiTools = !!(await sample?.limits?.().catch(() => null))?.tools; } catch { sample = null; }
+  note(sample ? 'Claude asks for permission the first time, and answers use your own Claude usage. Check its advice before wiring or loading a PLC.' : 'AI works only when this page is opened in Claude. Everything else on the page works without it.');
+  aiState();
+})();
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ ui: UI }));
+hot?.snapshot?.(() => ({ ui: UI, chat, draft: $('aiq').value }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
 </script></body></html>

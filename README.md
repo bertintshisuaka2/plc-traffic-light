@@ -3,7 +3,7 @@
 A browser simulation of a two-way junction with a pedestrian crossing and vehicle sensors, plus matching PLC programs for Siemens, Allen-Bradley, Mitsubishi, Omron, Delta, Schneider, Beckhoff, CODESYS, LS Electric, OpenPLC and others.
 
 ## Run it
-Open `index.html` in a browser. There is nothing to install or build. Keep `core.js` in the same folder.
+Open `index.html` in a browser. There is nothing to install or build. Keep `core.js` in the same folder. The Ask AI section needs the page to be opened in Claude; everything else works anywhere.
 
 ## Files
 | File | What it is |
