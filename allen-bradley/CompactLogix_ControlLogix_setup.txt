@@ -1,0 +1,82 @@
+Allen-Bradley CompactLogix, ControlLogix - Studio 5000 - Ladder (rung text)
+
+SETUP
+1. Create the I/O tags as aliases of the addresses below.
+2. Create BOOL tags Run, EW_Call, PedReq, PedClear; DINT tag StepNo; TIMER tags StepTmr, NS_Gap, EW_Gap, Flash.
+3. Set the timer presets (.PRE): StepTmr 60000, NS_Gap and EW_Gap 3000, Flash 1000.
+4. Paste each line into its own rung, in this order. Newer versions may name some instructions differently, such as GE for GEQ.
+
+WIRING (example addresses)
+Start_PB   Local:1:I.Data.0    Start button (normally open)
+Stop_PB    Local:1:I.Data.1    Stop button (normally closed: ON = not pressed)
+Ped_PB     Local:1:I.Data.2    Pedestrian button (normally open)
+NS_Car     Local:1:I.Data.3    North-South vehicle sensor (ON = car)
+EW_Car     Local:1:I.Data.4    East-West vehicle sensor (ON = car)
+NS_Red     Local:2:O.Data.0    North-South red
+NS_Yellow  Local:2:O.Data.1    North-South yellow
+NS_Green   Local:2:O.Data.2    North-South green
+EW_Red     Local:2:O.Data.3    East-West red
+EW_Yellow  Local:2:O.Data.4    East-West yellow
+EW_Green   Local:2:O.Data.5    East-West green
+Walk       Local:2:O.Data.6    Walk
+DontWalk   Local:2:O.Data.7    Don't Walk
+
+RUNG BY RUNG
+1. Start and Stop
+   [XIC(Start_PB),XIC(Run)]XIC(Stop_PB)OTE(Run);
+2. Step timer
+   XIC(Run)TON(StepTmr,?,?);
+3. North-South: time since the last car
+   XIO(NS_Car)TON(NS_Gap,?,?);
+4. East-West: time since the last car
+   XIO(EW_Car)TON(EW_Gap,?,?);
+5. Remember a waiting East-West car
+   [XIC(EW_Car),XIC(EW_Call)]XIC(Run)XIO(EW_Green)OTE(EW_Call);
+6. Remember the pedestrian button
+   [XIC(Ped_PB),XIC(PedReq)]XIC(Run)XIO(Walk)OTE(PedReq);
+7. Stopped or invalid step: all red
+   [XIO(Run),LES(StepNo,0),GRT(StepNo,8)][MOV(0,StepNo),RES(StepTmr)];
+8. All red, then North-South green
+   EQU(StepNo,0)GEQ(StepTmr.ACC,2000)[MOV(1,StepNo),RES(StepTmr)];
+9. North-South green, then yellow
+   EQU(StepNo,1)GEQ(StepTmr.ACC,8000)[XIC(EW_Call),XIC(PedReq)][XIC(NS_Gap.DN),GEQ(StepTmr.ACC,20000)][MOV(2,StepNo),RES(StepTmr)];
+10. North-South yellow, then all red
+   EQU(StepNo,2)GEQ(StepTmr.ACC,4000)[MOV(3,StepNo),RES(StepTmr)];
+11. All red, then East-West green if a car is waiting
+   EQU(StepNo,3)GEQ(StepTmr.ACC,2000)XIC(EW_Call)[MOV(4,StepNo),RES(StepTmr)];
+12. All red, then Walk if a pedestrian is waiting
+   EQU(StepNo,3)GEQ(StepTmr.ACC,2000)XIC(PedReq)[MOV(7,StepNo),RES(StepTmr)];
+13. All red, then back to North-South
+   EQU(StepNo,3)GEQ(StepTmr.ACC,2000)[MOV(1,StepNo),RES(StepTmr)];
+14. East-West green, then yellow
+   EQU(StepNo,4)GEQ(StepTmr.ACC,8000)[XIC(EW_Gap.DN),GEQ(StepTmr.ACC,20000)][MOV(5,StepNo),RES(StepTmr)];
+15. East-West yellow, then all red
+   EQU(StepNo,5)GEQ(StepTmr.ACC,4000)[MOV(6,StepNo),RES(StepTmr)];
+16. All red, then Walk if a pedestrian is waiting
+   EQU(StepNo,6)GEQ(StepTmr.ACC,2000)XIC(PedReq)[MOV(7,StepNo),RES(StepTmr)];
+17. All red, then North-South green
+   EQU(StepNo,6)GEQ(StepTmr.ACC,2000)[MOV(1,StepNo),RES(StepTmr)];
+18. Walk, then flashing Don't Walk
+   EQU(StepNo,7)GEQ(StepTmr.ACC,7000)[MOV(8,StepNo),RES(StepTmr)];
+19. Flashing Don't Walk, then all red
+   EQU(StepNo,8)GEQ(StepTmr.ACC,10000)[MOV(0,StepNo),RES(StepTmr)];
+20. North-South green
+   EQU(StepNo,1)OTE(NS_Green);
+21. North-South yellow
+   EQU(StepNo,2)OTE(NS_Yellow);
+22. East-West green
+   EQU(StepNo,4)OTE(EW_Green);
+23. East-West yellow
+   EQU(StepNo,5)OTE(EW_Yellow);
+24. North-South red
+   XIO(NS_Green)XIO(NS_Yellow)OTE(NS_Red);
+25. East-West red
+   XIO(EW_Green)XIO(EW_Yellow)OTE(EW_Red);
+26. Walk
+   EQU(StepNo,7)OTE(Walk);
+27. Flashing Don't Walk period
+   EQU(StepNo,8)OTE(PedClear);
+28. Flash timer
+   XIC(PedClear)XIO(Flash.DN)TON(Flash,?,?);
+29. Don't Walk, flashing while pedestrians finish
+   XIO(Walk)[XIO(PedClear),LES(Flash.ACC,500)]OTE(DontWalk);
