@@ -5,6 +5,9 @@ A browser simulation of a two-way junction with a pedestrian crossing and vehicl
 ## Run it
 Open `index.html` in a browser. There is nothing to install or build. Keep `core.js` in the same folder. The Ask AI section needs the page to be opened in Claude; everything else works anywhere.
 
+## Edit the ladder
+Open **Ladder diagram**, press **Edit ladder** and tap a symbol. The simulation runs each change at once, and the code for every PLC is rebuilt from the edited ladder. Edits are kept in your browser; **Restore original** brings the first version back.
+
 ## Files
 | File | What it is |
 |---|---|
@@ -26,6 +29,7 @@ Follow [home-build/HOME-BUILD.md](home-build/HOME-BUILD.md).
 cd tests
 node code-test.js
 node ladder-test.js
+node edit-test.js
 ```
 Add PLC ids to test only some, for example `node code-test.js logix,slc,m800`.
 

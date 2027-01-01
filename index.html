@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PLC traffic light simulator</title>
-<meta name="claude:search" content="An interactive traffic light simulator for learning PLC programming. A navy and vanilla front page shows a drawn PLC wired to working signals. Below it, a drawn road intersection with live ladder logic and moving cars and pedestrians is controlled by a simulated PLC with start, stop, pedestrian button and vehicle sensors. People change the timings, watch the inputs, outputs and timing chart, and see live ladder diagrams and the complete code for every PLC on one page, covering Siemens, Allen-Bradley, Mitsubishi, Omron, Delta, Schneider, Beckhoff, CODESYS and other PLCs. An Ask AI chat explains the program and can adjust the timings.">
+<meta name="claude:search" content="An interactive traffic light simulator for learning PLC programming. A navy and vanilla front page shows a drawn PLC wired to working signals. Below it, a drawn road intersection with live ladder logic and moving cars and pedestrians is controlled by a simulated PLC with start, stop, pedestrian button and vehicle sensors. People change the timings, watch the inputs, outputs and timing chart, and see and edit live ladder diagrams, and read the complete code for every PLC on one page, covering Siemens, Allen-Bradley, Mitsubishi, Omron, Delta, Schneider, Beckhoff, CODESYS and other PLCs. An Ask AI chat explains the program and can adjust the timings.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1216);--ink:light-dark(#12161c,#eef1f4);--soft:light-dark(#eef0f2,#1c2128);--line:light-dark(#c9ced4,#3a424c);--live:light-dark(#12883f,#3ee07f);--sign:light-dark(#1b3a73,#14294f);--act:light-dark(#1b3a73,#ffe9b8);--actink:light-dark(#fff,#0f1216)}
@@ -55,6 +55,9 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 pre{margin:0;background:var(--soft);padding:14px;border-radius:8px;overflow:auto;font:14px/1.5 "Overpass Mono",Consolas,monospace;tab-size:2}
 .tab{background:var(--soft);color:var(--ink);flex:0 1 auto!important}.tab[aria-pressed=true]{background:var(--act);color:var(--actink)}#views{margin:0 0 14px}#jump a{flex:0 1 auto;min-height:44px;display:flex;align-items:center;padding:4px 12px;border:1px solid var(--line);border-radius:8px;color:var(--act);font-weight:600;text-decoration:none}.one{border-top:3px solid var(--act);padding:18px 0 28px;scroll-margin-top:8px}.one h3{font-size:22px;line-height:1.2;margin:0}.one .top{align-items:start}.one button{flex:none}.one ol{margin-bottom:12px;max-width:80ch}.wire{display:flex;flex-wrap:wrap;gap:2px 20px;max-width:none}.wire span{white-space:nowrap}
 [hidden]{display:none!important}.scroll{overflow-x:auto}#ldn{margin-bottom:12px;max-width:80ch}
+#edbar>*{flex:0 1 auto}button:disabled{opacity:.5;cursor:default}#warn:empty{display:none}#warn{background:light-dark(#ffe3d6,#4a2416);padding:10px 14px;border-radius:8px;white-space:pre-line;max-width:none}#alarm{background:#fff3d6;color:#7a1010;font-weight:700;padding:10px 14px;border-radius:8px}
+#panel{position:sticky;top:8px;z-index:2;background:var(--bg);border:2px solid var(--act);border-radius:10px;padding:12px 14px;margin-bottom:14px;max-height:46vh;overflow:auto}#panel .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 10px}#panel label{font-weight:600;font-size:15px}#panel input{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;width:100%}#panel .row{margin-bottom:6px}#panel .row>*{flex:0 1 auto}
+#ld .hit{fill:transparent;stroke:none}#ld.ed [data-n]{cursor:pointer}#ld.ed [data-n]:hover .hit{fill:#6ea8ff33}#ld.ed [data-n].sel .hit{fill:#6ea8ff55;stroke:#3f7fe0;stroke-width:2}.rung.cur{background:light-dark(#eef3fb,#1a2230)}.ed .rung b{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;min-height:32px}
 .rung{margin:0 0 4px;padding-top:10px;border-top:1px solid var(--line)}.rung b{position:sticky;left:0;display:inline-block}.rung svg{display:block}
 .rung text{font:13px "Overpass Mono",Consolas,monospace;fill:var(--ink);text-anchor:middle}.rung .t{font-weight:700}
 .rung path,.rung rect{stroke:var(--ink);stroke-width:1.6;fill:none}.rung .on>path,.rung .on>rect{stroke:var(--live);stroke-width:3.4}
@@ -78,7 +81,7 @@ pre{margin:0;background:var(--soft);padding:14px;border-radius:8px;overflow:auto
 <svg id="scene" viewBox="0 0 600 600" role="img" aria-label="Road intersection with traffic lights, cars and pedestrians"><g id="ground"></g><g id="movers"></g><g id="heads"></g></svg>
 <div>
 <div class="now"><div id="state" aria-live="polite"></div><div id="clock"></div></div>
-<p id="why"></p>
+<p id="why"></p><p id="alarm" role="alert" hidden></p>
 <div class="row"><button id="start">Start</button><button id="stop">Stop</button><button id="ped">Press pedestrian button</button></div>
 <div class="row"><button class="ghost" id="addns">Add North-South car</button><button class="ghost" id="addew">Add East-West car</button></div>
 <div class="two">
@@ -98,12 +101,13 @@ pre{margin:0;background:var(--soft);padding:14px;border-radius:8px;overflow:auto
 <section id="program"><h2>Program for your PLC</h2>
 <div class="row" id="views"><button class="tab" data-v="all">All code</button><button class="tab" data-v="ld">Ladder diagram</button><button class="tab" data-v="st">Text code</button></div>
 <div id="pick"><label for="plc"><b>PLC</b></label><select id="plc"></select></div>
-<div id="allv"><p>Complete code for every PLC, using the timings above. Load only the one for your PLC.</p><nav class="row" id="jump" aria-label="Jump to a PLC"></nav><div id="all"></div></div>
-<div id="ldv"><h3 id="ldt"></h3><ol id="ldn"></ol><p id="ldk">Rungs light up in time with the simulation above. Each address is under its name.</p><div class="scroll" id="ld" tabindex="0" role="region" aria-label="Ladder diagram"></div></div>
+<div id="allv"><p>Complete code for every PLC, using the timings above and any changes you made to the ladder. Load only the one for your PLC.</p><nav class="row" id="jump" aria-label="Jump to a PLC"></nav><div id="all"></div></div>
+<div id="ldv"><h3 id="ldt"></h3><ol id="ldn"></ol><div class="row" id="edbar"><button class="dark" id="edit">Edit ladder</button><button class="tab" id="eundo">Undo</button><button class="tab" id="eredo">Redo</button><button class="tab" id="ereset">Restore original</button></div>
+<p id="warn" role="status"></p><div id="panel" hidden></div><p id="ldk">Rungs light up in time with the simulation above. Each address is under its name.</p><div class="scroll" id="ld" tabindex="0" role="region" aria-label="Ladder diagram"></div></div>
 <div class="code" id="stv"><div><h3>Load it</h3><ol id="how"></ol><h3>Wiring</h3><table><thead><tr><th>Name</th><th>Address</th><th>Device</th></tr></thead><tbody id="io"></tbody></table></div>
 <div><div class="top"><h3 id="lang"></h3><button class="dark" id="copy">Copy code</button></div><pre id="code" tabindex="0"></pre></div></div>
 <h3>Before you use it on hardware</h3>
-<p>The simulator runs the same sequence as the code, but it is not an emulator of each brand's PLC. Build and test in your PLC software first. Example addresses must match your own modules. A public road needs a certified traffic controller with an independent conflict monitor.</p>
+<p>The simulator runs the ladder shown here, but it is not an emulator of each brand's PLC. Build and test in your PLC software first. Example addresses must match your own modules. A public road needs a certified traffic controller with an independent conflict monitor.</p>
 </section>
 <section class="hero" id="ai"><h2>Ask AI</h2>
 <p>Ask about the ladder, the code, wiring or a fault. Claude can see your chosen PLC, its program, your timings and what the simulator is doing. It can also change the timings for you.</p>
@@ -118,11 +122,11 @@ pre{margin:0;background:var(--soft);padding:14px;border-radius:8px;overflow:auto
 const $ = i => document.getElementById(i), KEY = 'plc-traffic-1';
 const FIELDS = [['gMin', 'Minimum green', 4, 60], ['gMax', 'Maximum green', 5, 120], ['yel', 'Yellow', 3, 8], ['red', 'All red', 1, 8], ['gap', 'No-car gap', 2, 10], ['walk', 'Walk', 4, 30], ['clr', "Flashing Don't Walk", 6, 40]];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const UI = { cfg: { ...DEF }, plc: 's7', tab: 'all', fns: 8, few: 4, sns: 'auto', sew: 'auto', speed: calm ? 0 : 1 };
-let plc, t, cars, peds, queue, hist, done, press, started;
+const UI = { prog: null, cfg: { ...DEF }, plc: 's7', tab: 'all', fns: 8, few: 4, sns: 'auto', sew: 'auto', speed: calm ? 0 : 1 };
+let alarm = '', plc, t, cars, peds, queue, hist, done, press, started;
 
 function reset() {
-  plc = makePLC(); t = 0; cars = []; peds = []; queue = [0, 0, 0, 0]; hist = []; done = [[0, 0], [0, 0]]; press = {}; started = true;
+  plc = makeLadderPLC(UI.cfg); alarm = ''; t = 0; cars = []; peds = []; queue = [0, 0, 0, 0]; hist = []; done = [[0, 0], [0, 0]]; press = {}; started = true;
   for (let i = 0; i < 400; i++) tick();          // open with traffic already moving
 }
 // Roads: 0 northbound, 1 eastbound, 2 southbound, 3 westbound. p = front of car along its road, stop line at -98.
@@ -152,11 +156,15 @@ function tick() {
   plc.scan(inp, UI.cfg, 50); plc.inp = inp;
   if (plc.Walk && !was) peds.forEach(p => p.go = 1);
   peds.forEach(p => { if (p.go) p.x += 15 * dt; }); peds = peds.filter(p => p.x < 82);
-  const h = hist.at(-1); if (!h || h[1] !== plc.StepNo) hist.push([t, plc.StepNo]);
+  const ns = plc.NS_Green ? 1 : plc.NS_Yellow ? 2 : 0, ew = plc.EW_Green ? 1 : plc.EW_Yellow ? 2 : 0, pd = plc.Walk ? 1 : plc.PedClear ? 2 : 0, key = ns * 9 + ew * 3 + pd;
+  if (!!ns + !!ew + !!pd > 1) alarm = ns && ew ? 'Danger: this ladder let both roads go at the same time.' : 'Danger: this ladder let traffic go while pedestrians cross.';
+  else if (plc.Run && ((!plc.NS_Red && !ns) || (!plc.EW_Red && !ew))) alarm = 'Danger: this ladder left a road with no light on.';
+  const h = hist.at(-1); if (!h || h[1] !== key) hist.push([t, key]);
   while (hist.length > 1 && hist[1][0] < t - 90) hist.shift();
 }
 function why() {
   const n = plc.StepNo, c = UI.cfg;
+  if (UI.prog) return plc.Run ? 'Running your edited ladder.' : 'Your edited ladder is stopped. Press Start.';
   if (!plc.Run) return 'Stopped. Both roads stay red. Press Start.';
   if (n === 1) return !(plc.EW_Call || plc.PedReq) ? 'Nobody else is waiting, so the main road keeps its green.'
     : plc.step < c.gMin * 1000 ? 'A request is stored. Waiting for the minimum green.' : 'A request is stored. Waiting for a gap in traffic or the maximum green.';
@@ -203,7 +211,7 @@ function rigLive() {
     if (w.getAttribute('stroke') !== c) { w.setAttribute('stroke', c); w.setAttribute('stroke-width', on ? 5 : 3); }
   });
   fill('rr', plc.Run ? '#25c45a' : '#59616b');
-  $('rs').textContent = plc.Run ? STEPS[plc.StepNo] : 'Stopped'; $('rt').textContent = (plc.step / 1000).toFixed(1) + ' s';
+  $('rs').textContent = plc.Run ? STEPS[plc.StepNo] || 'Step ' + plc.StepNo : 'Stopped'; $('rt').textContent = (plc.step / 1000).toFixed(1) + ' s';
   const k = plc.Walk ? 'w' : plc.DontWalk ? 'd' : 'o';
   if (rig.k !== k) { rig.k = k; $('rp').innerHTML = k === 'w' ? '<circle cx="446" cy="284" r="6" fill="#fff"/><path d="M446 292V308M446 308L436 326M446 308L456 326M434 300L446 294L458 300" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>' : `<path d="M430 288L462 320M462 288L430 320" stroke="${k === 'd' ? '#ff7a1a' : '#333a42'}" stroke-width="8" stroke-linecap="round"/>`; }
 }
@@ -214,7 +222,7 @@ function draw() {
   $('heads').innerHTML = [0, 1, 2, 3].map(r => { const a = r % 2 ? 'EW_' : 'NS_';
     return `<g transform="translate(300 300) rotate(${r * 90})"><rect x="70" y="98" width="20" height="58" rx="5" fill="#15181c" stroke="#fff" stroke-width="1.5"/>${lamp(80, 109, '#ff3b30', plc[a + 'Red'])}${lamp(80, 127, '#ffc61a', plc[a + 'Yellow'])}${lamp(80, 145, '#2fe06d', plc[a + 'Green'])}</g>
     <g transform="translate(300 300) rotate(${r * 90}) translate(-82 82) rotate(${-r * 90})"><rect x="-11" y="-11" width="22" height="22" rx="4" fill="#15181c" stroke="#fff" stroke-width="1.5"/>${plc.Walk ? `<circle cy="-5" r="2.6" fill="#fff"/><path d="M0-2V3M0 3L-4 8M0 3L4 8M-4 1L0-1L4 1" stroke="#fff" stroke-width="2" fill="none"/>` : `<path d="M-5-5L5 5M5-5L-5 5" stroke="${plc.DontWalk ? '#ff7a1a' : '#3b4047'}" stroke-width="3.5"/>`}</g>`; }).join('');
-  const st = plc.Run ? STEPS[plc.StepNo] : 'Stopped'; if ($('state').textContent !== st) $('state').textContent = st;
+  const st = plc.Run ? STEPS[plc.StepNo] || 'Step ' + plc.StepNo : 'Stopped'; if ($('state').textContent !== st) $('state').textContent = st;
   $('clock').textContent = (plc.step / 1000).toFixed(1) + ' s';
   const w = why(); if ($('why').textContent !== w) $('why').textContent = w;
   const led = l => ([n]) => `<div class="${l[n] ? 'on' : ''}"><i></i>${n}</div>`;
@@ -222,14 +230,15 @@ function draw() {
   $('outs').innerHTML = '<b>Outputs</b>' + OUTS.map(led(plc)).join('');
   const R = '#d3262b', G = '#1d9a4b', Y = '#f2b90f', W = '#3b82d6', O = '#f0812e';
   const bar = (id, f) => $(id).innerHTML = hist.map(([a, n], i) => { const s = Math.max(a, t - 90), e = hist[i + 1]?.[0] ?? t; return `<i style="left:${(s - t + 90) / .9}%;width:${(e - s) / .9 + .1}%;background:${f(n)}"></i>`; }).join('');
-  bar('bns', n => n === 1 ? G : n === 2 ? Y : R); bar('bew', n => n === 4 ? G : n === 5 ? Y : R); bar('bpd', n => n === 7 ? W : n === 8 ? O : 'transparent');
+  bar('bns', n => [R, G, Y][n / 9 | 0]); bar('bew', n => [R, G, Y][(n / 3 | 0) % 3]); bar('bpd', n => ['transparent', W, O][n % 3]);
+  $('alarm').hidden = !alarm; if ($('alarm').textContent !== alarm) $('alarm').textContent = alarm;
   live();
   const av = d => d[0] ? (d[1] / d[0]).toFixed(1) + ' s' : '–';
   $('stats').innerHTML = [['North-South cars passed', done[0][0]], ['average stop', av(done[0])], ['East-West cars passed', done[1][0]], ['average stop', av(done[1])]].map(([a, b]) => `<span><b>${b}</b> ${a}</span>`).join('');
 }
 const target = () => PLCS.find(p => p.id === UI.plc);
 function code() {
-  const p = target();
+  const p = target(); plc?.load(UI.cfg);
   $('code').textContent = p.code(UI.cfg); $('lang').textContent = `${p.lang} for ${p.sw}`;
   $('how').innerHTML = p.how(UI.cfg).map(x => `<li>${x}</li>`).join('');
   $('io').innerHTML = [...INS, ...OUTS].map((x, i) => `<tr><td>${x[0]}</td><td>${p.io(i)}</td><td>${x[1]}</td></tr>`).join('');
@@ -258,22 +267,24 @@ function put(p, e, x, y, w) {                       // returns svg; w = width to
     const end = ys.at(-1);
     return `<g id="${px}${id}a"><path d="M${x} ${m}h${PAD}V${end}"/></g><g id="${px}${id}b"><path d="M${x + w} ${m}h${-PAD}V${end}"/></g>` + o;
   }
-  const t = label(p, e), c = x + w / 2;
-  if (t.title) return `<g id="${px}${id}"><path d="M${x} ${m}h8M${x + w - 8} ${m}h8"/><rect x="${x + 8}" y="${y + 4}" width="${w - 16}" height="60" rx="3"/><text class="t" x="${c}" y="${y + 20}">${esc(t.title)}</text><text x="${c}" y="${y + 38}">${esc(t.l1)}</text><text x="${c}" y="${y + 56}">${esc(t.l2)}</text></g>`;
+  const t = label(p, e), c = x + w / 2, hit = !e.raw ? '' : `<rect class="hit" x="${x + 2}" y="${y + 1}" width="${w - 4}" height="${H - 3}" rx="6"/>`, at = e.raw ? ` data-n="${id}" tabindex="0" role="button" aria-label="${esc(e.op + ' ' + e.a.join(' '))}"` : '';
+  if (t.title) return `<g id="${px}${id}"${at}>${hit}<path d="M${x} ${m}h8M${x + w - 8} ${m}h8"/><rect x="${x + 8}" y="${y + 4}" width="${w - 16}" height="60" rx="3"/><text class="t" x="${c}" y="${y + 20}">${esc(t.title)}</text><text x="${c}" y="${y + 38}">${esc(t.l1)}</text><text x="${c}" y="${y + 56}">${esc(t.l2)}</text></g>`;
   const names = `<text x="${c}" y="${y + 16}">${esc(t.name)}</text><text x="${c}" y="${y + 62}">${esc(t.sub || '')}</text>`;
   const contact = /XI/.test(e.op);
-  return `<g id="${px}${id}">${contact ? `<path d="M${x} ${m}H${c - 8}M${c + 8} ${m}H${x + w}M${c - 8} ${m - 11}v22M${c + 8} ${m - 11}v22${e.op === 'XIO' ? `M${c - 7} ${m + 11}L${c + 7} ${m - 11}` : ''}"/>`
+  return `<g id="${px}${id}"${at}>${hit}${contact ? `<path d="M${x} ${m}H${c - 8}M${c + 8} ${m}H${x + w}M${c - 8} ${m - 11}v22M${c + 8} ${m - 11}v22${e.op === 'XIO' ? `M${c - 7} ${m + 11}L${c + 7} ${m - 11}` : ''}"/>`
     : `<path d="M${x} ${m}H${c - 17}M${c + 17} ${m}H${x + w}M${c - 11} ${m - 12}Q${c - 23} ${m} ${c - 11} ${m + 12}M${c + 11} ${m - 12}Q${c + 23} ${m} ${c + 11} ${m + 12}"/>`}${names}${t.tag ? `<text x="${c}" y="${m + 5}">${t.tag}</text>` : ''}</g>`;
 }
 let tree = [], peek = [];
+// Copy of an editable rung with the timing names filled in; each copy remembers its original
+const link = q => q.map(e => e.br ? { br: e.br.map(link), raw: e } : { op: e.op, a: e.a.map(x => fill_(x, UI.cfg)), raw: e });
 // Draw a list of rungs [number, note, text] into el. Returns them ready for live lighting.
 function drawRungs(p, el, list, prefix) {
   nodes = []; px = prefix;
   const fit = el.clientWidth;
-  const t = list.map(([no, note, txt]) => { const q = parseRung(txt); return { no, note, out: q.pop(), q }; });
+  const t = list.map(([no, note, txt, raw]) => { const q = raw ? [...link(raw.q), ...link([raw.out])] : parseRung(txt); return { no, note, out: q.pop(), q }; });
   el.innerHTML = t.map((r, i) => {
     const [qw, qh] = size(r.q), [ow, oh] = size(r.out), h = Math.max(qh, oh), W = Math.max(fit, qw + ow + 4);
-    return `<div class="rung" style="width:${W}px"><b>${r.no}. ${r.note}</b><svg width="${W}" height="${h}" aria-hidden="true"><path d="M2 0V${h}M${W - 2} 0V${h}" style="stroke-width:3"/>${put(p, r.q, 2, 0)}<g id="${px}w${i}"><path d="M${2 + qw} ${Y}H${W - 2 - ow}"/></g>${put(p, r.out, W - 2 - ow, 0, ow)}</svg></div>`;
+    return `<div class="rung" data-r="${r.no - 1}" style="width:${W}px"><b>${r.no}. ${esc(r.note)}</b><svg width="${W}" height="${h}" aria-hidden="true"><path d="M2 0V${h}M${W - 2} 0V${h}" style="stroke-width:3"/>${put(p, r.q, 2, 0)}<g id="${px}w${i}"><path d="M${2 + qw} ${Y}H${W - 2 - ow}"/></g>${put(p, r.out, W - 2 - ow, 0, ow)}</svg></div>`;
   }).join('');
   nodes.forEach((n, i) => { n.g = $(px + i); if (n.br) { n.ga = $(`${px}${i}a`); n.gb = $(`${px}${i}b`); n.gt = n.br.map((_, j) => $(`${px}${i}t${j}`)); } });
   t.forEach((r, i) => r.w = $(`${px}w${i}`));
@@ -281,29 +292,135 @@ function drawRungs(p, el, list, prefix) {
 }
 function ladderView() {
   const p = target(), all = rungs(p, UI.cfg).map(([n, t], i) => [i + 1, n, t]), pick = n => all.find(r => r[1] === n);
-  tree = drawRungs(p, $('ld'), all, 'n');
-  peek = drawRungs(p, $('pk1'), [pick('North-South green, then yellow')], 'k');
-  const four = ['Remember a waiting East-West car', 'Remember the pedestrian button', 'North-South green', 'East-West green'];
+  tree = drawRungs(p, $('ld'), ed ? all.map((r, i) => [...r, ed[i]]) : all, 'n');
+  const main = nodes; mainNodes = main; marks();
+  peek = drawRungs(p, $('pk1'), [pick('North-South green, then yellow') || all[0]], 'k');
+  const four = ['Remember a waiting East-West car', 'Remember the pedestrian button', 'North-South green', 'East-West green'].filter(pick);
   $('pk2').innerHTML = four.map((_, i) => `<div id="pq${i}"></div>`).join('');
   four.forEach((n, i) => peek.push(...drawRungs(p, $('pq' + i), [all.filter(r => r[1] === n).at(-1)], `q${i}_`)));
-  $('pkt').textContent = `The key rungs for ${p.maker} ${p.model}. Green shows where power is flowing right now.`;
+  $('pkt').textContent = `The key rungs ${UI.prog ? 'from your edited ladder ' : ''}for ${p.maker} ${p.model}. Green shows where power is flowing right now.`;
   $('more').textContent = `See all ${all.length} rungs`;
   $('ldt').textContent = `Ladder for ${p.sw}`; $('ldn').innerHTML = ldNotes(p).map(x => `<li>${x}</li>`).join('');
 }
-const light = (g, on) => { if (g && g.lit !== on) { g.lit = on; g.classList.toggle('on', on); } };
-const ACCU = { StepTmr: 'step', NS_Gap: 'ns', EW_Gap: 'ew', Flash: 'fl' };
-function value(n) {
-  if (/^\d+$/.test(n)) return +n;
-  if (n === 'AlwaysOn') return true;
-  const [b, d] = n.split('.');
-  if (d === 'Q' || d === 'DN') return b !== 'Flash' && plc[ACCU[b]] >= UI.cfg.gap * 1000;
-  return d ? plc[ACCU[b]] : b in plc.inp ? plc.inp[b] : plc[b];
+// ----- ladder editor -----
+// ed = editable rungs [{note, q, out}] while editing, else null. Undo and redo keep whole programs as text.
+let ed = null, sel = null, mainNodes = [], undoS = [], redoS = [];
+const TIMES = [...FIELDS.map(f => ['@' + f[0], f[1]]), ['@lim', 'Longer than every step']];
+const KIND = { XIC: 'Contact: ON passes power', XIO: 'Contact: OFF passes power', EQU: 'Compare: equal to', GEQ: 'Compare: at least', LES: 'Compare: less than', GRT: 'Compare: more than' };
+const OUTK = { OTE: 'Coil', TON: 'On-delay timer', MOV: 'Move number' };
+const isOut = e => e.op in OUTK, isCmp = e => /EQU|GEQ|LES|GRT/.test(e.op);
+const open_ = prog => (prog || BASE).map(([note, t]) => { const q = parseRung(t); return { note, out: q.pop(), q }; });
+const pack = () => ed.map(r => [r.note, serial([...r.q, r.out])]);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function useProgram(prog) {
+  UI.prog = prog && !same(prog, BASE) ? prog : null; setProgram(UI.prog); alarm = ''; plc?.load(UI.cfg); code(); save();
 }
+function commit() { undoS.push(UI.prog); if (undoS.length > 100) undoS.shift(); redoS = []; useProgram(pack()); panel(); }
+function step(from, to) {
+  if (!from.length) return; to.push(UI.prog); const p = from.pop(), r = sel?.r;
+  if (ed) { ed = open_(p); sel = r == null ? null : { r: Math.min(r, ed.length - 1) }; }
+  useProgram(p); panel();
+}
+// Where a node sits: {list, i} in its series, and the branch block around it
+function find(e, q = ed[sel.r].q, block = null, up = null) {
+  for (let i = 0; i < q.length; i++) {
+    if (q[i] === e) return { q, i, block, up };
+    if (q[i].br) for (const b of q[i].br) { const f = find(e, b, q[i], q); if (f) return f; }
+  }
+}
+function tidy(q) {                               // drop empty branches, unwrap single ones
+  for (let i = q.length - 1; i >= 0; i--) if (q[i].br) { q[i].br.forEach(tidy); q[i].br = q[i].br.filter(b => b.length); if (q[i].br.length < 2) q.splice(i, 1, ...(q[i].br[0] || [])); }
+}
+function warnings() {
+  const w = [], src = program(UI.cfg).map(x => x[1]), coil = {}, used = new Set();
+  src.forEach((t, i) => {
+    const m = /(OTE|TON)\((\w+)[^()]*\)$/.exec(t); if (m) (coil[m[2]] ??= []).push(i + 1);
+    for (const u of t.matchAll(/(?:XIC|XIO|EQU|GEQ|LES|GRT)\((\w+)/g)) used.add(u[1]);
+    if (/^(OTE|TON)/.test(t)) w.push(`Rung ${i + 1} has no condition, so its output is always on.`);
+  });
+  for (const n in coil) if (coil[n].length > 1) w.push(`${n} is used as an output in rungs ${coil[n].join(' and ')}. Only the last one counts.`);
+  for (const n of used) if (!coil[n] && (BITS.includes(n) || TIMERS.includes(n) || OUTS.some(o => o[0] === n))) w.push(`${n} is read but no rung turns it on.`);
+  for (const n of ['StepNo', 'LastStep']) if (used.has(n) && !src.some(t => /MOV\([^()]*\)$/.test(t) && t.endsWith(`,${n})`))) w.push(`${n} is read but no rung moves a number into it.`);
+  OUTS.forEach(([n]) => { if (!coil[n]) w.push(`No rung controls ${n}, so that light stays as it is.`); });
+  return [...new Set(w)];
+}
+function marks() {
+  $('ld').classList.toggle('ed', !!ed);
+  $('edit').textContent = ed ? 'Finish editing' : 'Edit ladder'; $('edit').setAttribute('aria-pressed', !!ed);
+  $('eundo').disabled = !undoS.length; $('eredo').disabled = !redoS.length; $('ereset').disabled = !UI.prog;
+  $('warn').textContent = UI.prog ? warnings().map(x => 'Check: ' + x).join('\n') : '';
+  $('ldk').textContent = ed ? 'Tap a symbol to change it, or a rung name to change the whole rung. The simulation runs each change straight away.' : (UI.prog ? 'This is your edited ladder, and the simulation is running it. ' : '') + 'Rungs light up in time with the simulation above. Each address is under its name.';
+  if (!ed) return;
+  document.querySelectorAll('#ld .rung').forEach((d, i) => d.classList.toggle('cur', i === sel?.r));
+  mainNodes.forEach((n, i) => $('n' + i)?.classList.toggle('sel', !!sel?.e && n.raw === sel.e));
+}
+const opts = (list, v) => list.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('');
+const same2 = n => [n, n];
+const bitList = () => [...INS, ...OUTS].map(x => [x[0], `${x[0]} (${x[1].split(' (')[0]})`]).concat(BITS.map(same2), TIMERS.map(t => [t + '.Q', `${t} finished`]));
+const timeField = v => `<label>Time<select id="e-t">${opts([...TIMES, ['own', 'Fixed number of seconds']], v[0] === '@' ? v : 'own')}</select></label>${v[0] === '@' ? '' : `<label>Seconds<input id="e-s" type="number" min="0.1" max="300" step="0.1" value="${v / 1000}"></label>`}`;
+const numField = (v, other) => `<label>Value<select id="e-v">${opts([...[...Array(21)].map((_, i) => [String(i), i + (STEPS[i] ? ' ' + STEPS[i] : '')]), ...other.map(same2)], v)}</select></label>`;
+function panel() {
+  const el = $('panel'); el.hidden = !ed || !sel; if (el.hidden) return marks();
+  const r = ed[sel.r], e = sel.e; let h = '';
+  if (e) {
+    const [x, y] = e.a, o = isOut(e);
+    h = `<b>Symbol in rung ${sel.r + 1}</b><div class="f"><label>Type<select id="e-k">${opts(Object.entries(o ? OUTK : KIND), e.op)}</select></label>`;
+    if (/XI/.test(e.op)) h += `<label>Name<select id="e-n">${opts(bitList(), x)}</select></label>`;
+    else if (isCmp(e)) h += `<label>Compare<select id="e-n">${opts([['StepNo', 'StepNo'], ['LastStep', 'LastStep'], ...TIMERS.map(t => [t + '.ET', t + ' time'])], x)}</select></label>` + (/\.ET$/.test(x) ? timeField(y) : numField(y, ['StepNo', 'LastStep'].filter(n => n !== x)));
+    else if (e.op === 'OTE') h += `<label>Name<select id="e-n">${opts([...OUTS.map(o => [o[0], `${o[0]} (${o[1]})`]), ...BITS.map(same2)], x)}</select></label>`;
+    else if (e.op === 'TON') h += `<label>Timer<select id="e-n">${opts(TIMERS.map(same2), x)}</select></label>` + timeField(y);
+    else h += numField(x, ['StepNo', 'LastStep']) + `<label>Move into<select id="e-n">${opts(['StepNo', 'LastStep'].map(same2), y)}</select></label>`;
+    h += `</div><div class="row"><button class="tab" data-do="before">Add contact before</button>${o ? '' : '<button class="tab" data-do="after">Add contact after</button><button class="tab" data-do="par">Add parallel branch</button><button class="tab" data-do="del">Delete symbol</button>'}<button class="dark" data-do="rung">Rung options</button></div>`;
+  } else h = `<b>Rung ${sel.r + 1}</b><div class="f"><label>Name<input id="e-note" maxlength="80" value="${esc(r.note).replace(/"/g, '&quot;')}"></label></div><div class="row"><button class="tab" data-do="end">Add contact</button><button class="tab" data-do="up"${sel.r ? '' : ' disabled'}>Move up</button><button class="tab" data-do="down"${sel.r < ed.length - 1 ? '' : ' disabled'}>Move down</button><button class="tab" data-do="new">Add rung below</button><button class="tab" data-do="copy">Copy rung</button><button class="tab" data-do="kill"${ed.length > 1 ? '' : ' disabled'}>Delete rung</button></div>`;
+  el.innerHTML = h; marks();
+}
+$('panel').onchange = ev => {
+  const e = sel.e, v = ev.target.value, id = ev.target.id;
+  if (id === 'e-note') ed[sel.r].note = v.trim().replace(/[\r\n]/g, ' ') || 'Rung';
+  else if (id === 'e-k') {
+    const was = { ...e }; e.op = v;
+    if (v === 'OTE') e.a = ['Spare1']; else if (v === 'TON') e.a = ['SpareTmr1', '5000']; else if (v === 'MOV') e.a = ['0', 'StepNo'];
+    else if (/XI/.test(v)) { if (!/XI/.test(was.op)) e.a = ['Run']; } else if (!isCmp(was)) e.a = ['StepNo', '0'];
+  } else if (id === 'e-n') {
+    if (e.op === 'MOV') e.a[1] = v;
+    else { const t = /\.ET$/; if (isCmp(e) && t.test(v) !== t.test(e.a[0])) e.a[1] = t.test(v) ? '5000' : '0'; if (e.a[1] === v) e.a[1] = '0'; e.a[0] = v; }
+  } else if (id === 'e-t') e.a[1] = v === 'own' ? fill_(e.a[1], UI.cfg) : v;
+  else if (id === 'e-s') e.a[1] = String(Math.min(300, Math.max(.1, +v || 1)) * 10 | 0) + '00';
+  else if (id === 'e-v') e.a[e.op === 'MOV' ? 0 : 1] = v;
+  commit();
+};
+$('panel').onclick = ev => {
+  const d = ev.target.dataset.do; if (!d) return;
+  const r = ed[sel.r], e = sel.e, add = { op: 'XIC', a: ['Run'] };
+  if (d === 'rung') { sel = { r: sel.r }; return panel(); }
+  if (d === 'end' || (d === 'before' && e === r.out)) { r.q.push(add); sel.e = add; }
+  else if (d === 'before' || d === 'after') { const f = find(e); f.q.splice(f.i + (d === 'after'), 0, add); sel.e = add; }
+  else if (d === 'par') { const f = find(e); if (f.block && f.q.length === 1) f.block.br.splice(f.block.br.indexOf(f.q) + 1, 0, [add]); else f.q[f.i] = { br: [[e], [add]] }; sel.e = add; }
+  else if (d === 'del') { const f = find(e); f.q.splice(f.i, 1); tidy(r.q); sel = { r: sel.r }; }
+  else if (d === 'up' || d === 'down') { const j = sel.r + (d === 'up' ? -1 : 1); ed.splice(j, 0, ...ed.splice(sel.r, 1)); sel = { r: j }; }
+  else if (d === 'new') { ed.splice(sel.r + 1, 0, { note: 'New rung', q: [add], out: { op: 'OTE', a: ['Spare1'] } }); sel = { r: sel.r + 1, e: add }; }
+  else if (d === 'copy') { const q = parseRung(serial([...r.q, r.out])); ed.splice(sel.r + 1, 0, { note: r.note + ' copy', out: q.pop(), q }); sel = { r: sel.r + 1 }; }
+  else if (d === 'kill') { ed.splice(sel.r, 1); sel = { r: Math.min(sel.r, ed.length - 1) }; }
+  commit();
+};
+const choose = ev => {
+  if (!ed) return; const g = ev.target.closest('[data-n]'), d = ev.target.closest('.rung'); if (!d) return;
+  if (g) sel = { r: +d.dataset.r, e: mainNodes[g.dataset.n].raw }; else if (ev.target.tagName === 'B') sel = { r: +d.dataset.r }; else return;
+  panel();
+};
+$('ld').addEventListener('click', choose);
+$('ld').addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('[data-n]')) { ev.preventDefault(); choose(ev); } });
+$('edit').onclick = () => { ed = ed ? null : open_(UI.prog); sel = ed ? { r: 0 } : null; ladderView(); live(); panel(); };
+$('eundo').onclick = () => step(undoS, redoS); $('eredo').onclick = () => step(redoS, undoS);
+$('ereset').onclick = () => { undoS.push(UI.prog); redoS = []; if (ed) { ed = open_(null); sel = { r: 0 }; } useProgram(null); panel(); };
+const okProgram = p => { try { const names = new Set([...INS, ...OUTS].map(x => x[0]).concat(BITS, TIMERS, 'StepNo', 'LastStep')); return Array.isArray(p) && p.length > 0 && p.length < 300 && p.every(([n, t]) => typeof n === 'string' && serial(parseRung(t)) === t && /(OTE|TON|MOV)\([^()]*\)$/.test(t) && [...t.matchAll(/[(,]([A-Za-z]\w*)(?=[.,)])/g)].every(m => names.has(m[1]) || /^(XI[CO]|EQU|GEQ|LES|GRT)$/.test(m[1]))); } catch { return false; } };
+
+const light = (g, on) => { if (g && g.lit !== on) { g.lit = on; g.classList.toggle('on', on); } };
 function flow(e, p) {
   if (Array.isArray(e)) return e.reduce((a, n) => flow(n, a), p);
   if (e.br) { const o = e.br.map((b, i) => { const r = flow(b, p); light(e.gt[i], r); return r; }).some(Boolean); light(e.ga, p); light(e.gb, o); return o; }
   const [a, b] = e.a;
-  const r = p && ({ XIC: () => !!value(a), XIO: () => !value(a), EQU: () => value(a) === value(b), GEQ: () => value(a) >= value(b), LES: () => value(a) < value(b), GRT: () => value(a) > value(b) }[e.op] || (() => true))();
+  const r = p && (/OTE|MOV|TON/.test(e.op) || test(e.op, plc.val(a), b == null ? 0 : plc.val(b)));
   light(e.g, r); return r;
 }
 const live = () => (UI.tab === 'ld' ? [...peek, ...tree] : peek).forEach(r => { const o = flow(r.q, true); light(r.w, o); flow(r.out, o); });
@@ -363,6 +480,8 @@ function boot(d) {
   let s = d?.ui; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
   if (s) { Object.assign(UI, s, { cfg: { ...DEF, ...s.cfg } }); if (calm) UI.speed = 0; }
   if (!target()) UI.plc = 's7';
+  if (UI.prog && !okProgram(UI.prog)) UI.prog = null;
+  setProgram(UI.prog);
   if (Array.isArray(d?.chat)) { chat = d.chat.filter(m => m && typeof m.content === 'string'); chat.forEach(m => addMsg(m.role, m.content)); aiState(); }
   if (d?.draft && !$('aiq').value) $('aiq').value = d.draft;
   ground(); rig(); sync(); code(); reset(); draw();
@@ -397,9 +516,10 @@ CHOSEN PLC: ${p.maker} ${p.model}, ${p.sw}, ${p.lang}
 LOADING STEPS: ${p.how(UI.cfg).join(' ')}
 I/O: ${[...INS, ...OUTS].map((x, i) => `${x[0]} = ${p.io(i)} (${x[1]})`).join('; ')}
 TIMINGS in seconds (allowed range): ${FIELDS.map(([k, n, a, b]) => `${k} "${n}" = ${UI.cfg[k]} (${a}-${b})`).join('; ')}
-HOW IT WORKS: steps ${STEPS.map((n, i) => `${i} ${n}`).join(', ')}. North-South is the main road and keeps green until a car on East-West (EW_Call) or a pedestrian (PedReq) is waiting. Green ends after the minimum green once no car is seen for the no-car gap, or at the maximum green. The Stop input must be ON for the PLC to run.
+${UI.prog ? 'THE VISITOR HAS EDITED THE LADDER. The rungs below are their version; the description of how it works is the original, so point out differences and mistakes. Warnings: ' + (warnings().join(' ') || 'none') + ' ' + alarm + '\n' : ''}HOW IT WORKS: steps ${STEPS.map((n, i) => `${i} ${n}`).join(', ')}. North-South is the main road and keeps green until a car on East-West (EW_Call) or a pedestrian (PedReq) is waiting. Green ends after the minimum green once no car is seen for the no-car gap, or at the maximum green. The Stop input must be ON for the PLC to run.
 SIMULATOR NOW: ${plc.Run ? 'running' : 'stopped'}${UI.speed ? '' : ' (paused)'}, step ${plc.StepNo} ${STEPS[plc.StepNo]} for ${(plc.step / 1000).toFixed(1)} s. ${why()} Inputs ON: ${INS.filter(x => plc.inp[x[0]]).map(x => x[0]).join(', ') || 'none'}. Outputs ON: ${OUTS.filter(x => plc[x[0]]).map(x => x[0]).join(', ')}. EW_Call ${plc.EW_Call}, PedReq ${plc.PedReq}. Sensors: North-South ${UI.sns}, East-West ${UI.sew}. Traffic in cars per minute: North-South ${UI.fns}, East-West ${UI.few}.
 HOME BUILD (Arduino Uno, file home-build/PLC_TrafficLight.ino): inputs switch to GND with no resistor: D2 Start (normally open), D3 Stop (normally closed), D4 Pedestrian, D5 North-South car, D6 East-West car. Outputs each go through a 220 ohm resistor to the LED long leg, short leg to GND: D7 D8 D9 North-South red yellow green, D10 D11 D12 East-West red yellow green, A0 Walk, A1 Don't Walk.
+The visitor can change rungs with Edit ladder in the Ladder diagram view.
 LADDER RUNGS (XIC normally open contact, XIO normally closed, OTE coil, brackets are parallel branches, times in ms):
 ${rungs(p, UI.cfg).map(([n, t], i) => `${i + 1}. ${n}: ${t}`).join('\n')}
 TEXT CODE:

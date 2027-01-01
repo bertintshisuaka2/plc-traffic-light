@@ -2,13 +2,13 @@
 const k=require('../core.js'),rnd=s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0)>>>0)/2**32;
 function st(txt){
  txt=txt.replace(/\(\*[\s\S]*?\*\)/g,'').replace(/#(?=[A-Za-z]\w*\b)/g,(m,i,s)=>s[i-1]==='T'?'#':'');
- const at=txt.search(/Run :=/);txt=txt.slice(at).split(/END_FUNCTION_BLOCK|END_PROGRAM/)[0];
+ const at=txt.search(/Tick :=|Run :=/);txt=txt.slice(at).split(/END_FUNCTION_BLOCK|END_PROGRAM/)[0];
  txt=txt.replace(/T#(\d+)ms/g,'$1').replace(/T#(\d+)s/g,(m,a)=>a*1000).replace(/(\w+)\((?:IN := )?([^;]*?), (?:PT := )?(\d+)\);/g,'TON("$1",$2,$3);')
  .replace(/<>/g,'!=').replace(/(?<![:<>!])=/g,'==').replace(/:=/g,'=').replace(/\bAND\b/g,'&&').replace(/\bOR\b/g,'||').replace(/\bNOT\b/g,'!')
  .replace(/CASE (\w+) OF/,'switch($1){').replace(/^(\d):/gm,(m,a)=>(a>0?'break;':'')+`case ${a}:`).replace(/^ELSE\n(?=  StepNo = 0;\nEND_CASE)/m,'break;default:\n').replace(/END_CASE;/,'}')
  .replace(/ELSIF(.*?)THEN/g,'}else if($1){').replace(/END_IF;/g,'}').replace(/\bIF\b(.*?)THEN/g,'if($1){').replace(/\bELSE\b/g,'}else{');
  return txt}
-function makeST(txt,names){const js=st(txt),v={};['StepTmr','NS_Gap','EW_Gap','Flash'].forEach(n=>v[n]={ET:0,Q:false});['StepNo','LastStep','StepT','NS_GapT','EW_GapT','FlashT'].forEach(n=>v[n]=0);
+function makeST(txt,names){const js=st(txt),v={};['StepTmr','NS_Gap','EW_Gap','Flash'].forEach(n=>v[n]={ET:0,Q:false});['StepNo','LastStep','StepT','NS_GapT','EW_GapT','FlashT','StepTmr_Cnt','NS_Gap_Cnt','EW_Gap_Cnt','Flash_Cnt'].forEach(n=>v[n]=0);
  const f=new Function('v','TON','with(v){'+js+'}');const px=new Proxy(v,{has:(t,n)=>typeof n==='string'&&n!=='TON'&&n!=='v'});
  return{v,scan(i,clk,dt){k.NAMES.slice(0,5).forEach((n,j)=>v[names[j]]=i[n]);for(const c of['M8012','M1012','Clock_100ms'])v[c]=clk;f(px,(n,i,pt)=>{const t=v[n];t.ET=i?Math.min(t.ET+dt,pt):0;t.Q=!!i&&t.ET>=pt})},
  out:()=>k.NAMES.slice(5).map((n,j)=>!!v[names[5+j]])}}
@@ -18,10 +18,10 @@ function makeLD(txt,names,cps,c){const R=txt.trim().split('\n').map(l=>l.replace
  const prog=R.map(r=>parse(r,0)[0]);
  const ex=(q,p,dt)=>{for(const e of q){if(Array.isArray(e)){p=e.map(b=>ex(b,p,dt)).some(Boolean);continue}const[o,a,b]=e.split('\0');
  if(o=='XIC')p=p&&bit(a);else if(o=='XIO')p=p&&!bit(a);else if(o=='EQU')p=p&&num(a)==num(b);else if(o=='GEQ')p=p&&num(a)>=num(b);else if(o=='LES')p=p&&num(a)<num(b);else if(o=='GRT')p=p&&num(a)>num(b);
- else if(o=='OTE')S[a]=p;else if(o=='MOV'){if(p)S[b]=+a}else if(o=='RES'){if(p)T[a]={a:0}}else if(o=='TON'){const t=T[a]??={a:0};if(p){t.a=Math.min(t.a+dt,pr(a));t.d=t.a>=pr(a)}else T[a]={a:0}}else throw Error(o)}return p};
+ else if(o=='OTE')S[a]=p;else if(o=='MOV'){if(p)S[b]=num(a)}else if(o=='RES'){if(p)T[a]={a:0}}else if(o=='TON'){const t=T[a]??={a:0};if(p){t.a=Math.min(t.a+dt,pr(a));t.d=t.a>=pr(a)}else T[a]={a:0}}else throw Error(o)}return p};
  return{scan(i,clk,dt){k.NAMES.slice(0,5).forEach((n,j)=>S[names[j]]=i[n]);prog.forEach(q=>ex(q,true,dt))},out:()=>k.NAMES.slice(5).map((n,j)=>!!S[names[5+j]])}}
 function seq(tr){const o=[];let l='';for(const[t,x]of tr){if(x!==l){o.push([t,x]);l=x}}return o}
-let bad=0;
+const EDIT=process.argv[3]==='edited';if(EDIT)k.setProgram(k.BASE.map(r=>[...r]));let bad=0;
 for(const p of k.PLCS.filter(p=>(process.argv[2]||k.PLCS.map(p=>p.id).join()).split(",").includes(p.id)))for(const[ci,c]of[k.DEF,{gMin:5,gMax:31,yel:3,red:1,gap:2,walk:4,clr:6}].entries()){
  const names=p.id=='slc'?k.NAMES.map(n=>k.SLC[n]):p.id=='m800'?k.NAMES.map(n=>k.M8[n]):k.NAMES,txt=p.code(c);
  const mk=()=>/Ladder/.test(p.lang)?makeLD(txt,names,p.id=='slc'?100:1000,c):makeST(txt,names);
