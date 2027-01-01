@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PLC traffic light simulator</title>
-<meta name="claude:search" content="An interactive traffic light simulator for learning PLC programming. A yellow front page shows a drawn PLC wired to working signals. Below it, a drawn road intersection with live ladder logic and moving cars and pedestrians is controlled by a simulated PLC with start, stop, pedestrian button and vehicle sensors. People change the timings, watch the inputs, outputs and timing chart, and see live ladder diagrams and the complete code for every PLC on one page, covering Siemens, Allen-Bradley, Mitsubishi, Omron, Delta, Schneider, Beckhoff, CODESYS and other PLCs.">
+<meta name="claude:search" content="An interactive traffic light simulator for learning PLC programming. A navy and vanilla front page shows a drawn PLC wired to working signals. Below it, a drawn road intersection with live ladder logic and moving cars and pedestrians is controlled by a simulated PLC with start, stop, pedestrian button and vehicle sensors. People change the timings, watch the inputs, outputs and timing chart, and see live ladder diagrams and the complete code for every PLC on one page, covering Siemens, Allen-Bradley, Mitsubishi, Omron, Delta, Schneider, Beckhoff, CODESYS and other PLCs.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1216);--ink:light-dark(#12161c,#eef1f4);--soft:light-dark(#eef0f2,#1c2128);--line:light-dark(#c9ced4,#3a424c);--live:light-dark(#12883f,#3ee07f);--sign:light-dark(#0b4ea2,#0a3268);--act:light-dark(#0b4ea2,#8dbdff);--actink:light-dark(#fff,#0f1216)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1216);--ink:light-dark(#12161c,#eef1f4);--soft:light-dark(#eef0f2,#1c2128);--line:light-dark(#c9ced4,#3a424c);--live:light-dark(#12883f,#3ee07f);--sign:light-dark(#1b3a73,#14294f);--act:light-dark(#1b3a73,#ffe9b8);--actink:light-dark(#fff,#0f1216)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Segoe UI",Arial,sans-serif;overflow-x:clip}
@@ -14,30 +14,31 @@ header,section{padding:24px max(16px,calc(50vw - 620px))}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:800;margin:0 0 16px}
 h2{font-size:26px;line-height:1.1;font-weight:800;margin:0 0 14px}h3{font-size:17px;margin:18px 0 6px}
 p{max-width:68ch;margin:0 0 12px}
-.front{background:#ffc91f;color:#14171b;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px 40px;align-items:center;padding-block:32px}
+.front{background:#0f2044;color:#fff3d6;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px 40px;align-items:center;padding-block:32px}
 #pk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-bottom:14px}#pk2>div{overflow-x:auto}@media(max-width:860px){#pk2{grid-template-columns:minmax(0,1fr)}}
-.front h1{font-size:clamp(38px,5.4vw,52px)}.front p{font-size:18px;max-width:44ch;margin-bottom:20px}.front h2{font-size:18px;margin:22px 0 8px}.front :focus-visible{outline-color:#14171b}
-.go{display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px 22px;border-radius:8px;background:#14171b;color:#fff;font-weight:800;text-decoration:none;border:2px solid #14171b}.alt2{background:transparent;color:#14171b}
-#brands{display:flex;flex-wrap:wrap;gap:0 18px}#brands a{color:#14171b;font-weight:600;min-height:44px;display:flex;align-items:center;text-underline-offset:4px}
+.front h1{font-size:clamp(38px,5.4vw,52px)}.front p{font-size:18px;max-width:44ch;margin-bottom:20px}.front h2{font-size:18px;margin:22px 0 8px}
+.go{display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px 22px;border-radius:8px;background:#fff3d6;color:#0f2044;font-weight:800;text-decoration:none;border:2px solid #fff3d6}.alt2{background:transparent;color:#fff3d6}
+#brands{display:flex;flex-wrap:wrap;gap:0 18px}#brands a{color:#fff3d6;font-weight:600;min-height:44px;display:flex;align-items:center;text-underline-offset:4px}
 #rig{width:100%;display:block}#rig text{font-weight:600}
 @media(max-width:640px){.front{grid-template-columns:minmax(0,1fr);padding-block:24px}}
+#peek{background:light-dark(#fff6e0,#12161d)}#peek .rung{border-color:light-dark(#dccfae,#3a424c)}
 .stage{display:grid;gap:12px 24px;align-items:start;grid-template:"s c" auto "s i" 1fr/minmax(0,1.15fr) minmax(0,1fr)}.stage>div{grid-area:c}.stage>.io{grid-area:i}
 #scene{grid-area:s;width:100%;display:block;border-radius:10px;background:#7fa35f}
 button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px}
 button{cursor:pointer;border:2px solid transparent;padding:6px 14px;font-weight:600;background:#fff;color:#12161c}
 select,input[type=number]{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;width:100%}
-:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
+:focus-visible{outline:3px solid #6ea8ff;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.row>*{flex:1 1 auto}
 #start{background:#1d9a4b;color:#fff}#stop{background:#d3262b;color:#fff}
 .ghost{background:transparent;border-color:#ffffff99;color:#fff}.ghost[aria-pressed=true]{background:#fff;color:#12161c}
 .now{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px}
-#state{font-size:26px;font-weight:800;line-height:1.1}#clock{font-size:36px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#state{font-size:26px;font-weight:800;line-height:1.1}#clock{flex:none;font-size:36px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 #why{min-height:3em;margin-bottom:10px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.two label{display:block;font-weight:600}input[type=range]{width:100%;accent-color:#ffd23e}
+.two label{display:block;font-weight:600}input[type=range]{width:100%;accent-color:#fff3d6}
 .io{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;border-top:1px solid #ffffff55;padding-top:10px;font-size:15px}
 .io b{display:block}.io div div{display:flex;align-items:center;gap:8px;line-height:1.75}
-.io i{width:13px;height:13px;border-radius:50%;border:2px solid #ffffff99;flex:none}.io .on i{background:#ffe14d;border-color:#ffe14d}
+.io i{width:13px;height:13px;border-radius:50%;border:2px solid #ffffff99;flex:none}.io .on i{background:#fff3d6;border-color:#fff3d6}
 .chart{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px 10px;align-items:center;font-weight:600}
 .bar{position:relative;height:30px;background:var(--soft);overflow:hidden;border-radius:4px}.bar i{position:absolute;top:0;bottom:0}
 .axis{display:flex;justify-content:space-between;font-weight:400;font-size:14px}
@@ -164,31 +165,31 @@ function ground() {
 }
 const SEG = { ns: ['#d3262b', '#1d9a4b', '#f2b90f'], pd: {} };
 // ----- front page picture: a PLC wired to the signals, lit from the live PLC state -----
-const LAMPC = ['#ff3b30', '#ffb400', '#25c45a'], WIREC = ['#d3262b', '#b06a00', '#12883f', '#d3262b', '#b06a00', '#12883f', '#1f62b5', '#c2500a'];
+const LAMPC = ['#ff3b30', '#ffb400', '#25c45a'], WIREC = ['#ff5a4f', '#ffb400', '#35d872', '#ff5a4f', '#ffb400', '#35d872', '#fff3d6', '#ff8a3a'], IDLE = '#7486ad';
 function rig() {
   const outX = i => 62 + i * 31, end = [[404, 77], [404, 137], [404, 197], [548, 126], [548, 170], [548, 214], [404, 290], [404, 318]];
   const col = [352, 360, 368, 500, 509, 518, 376, 384], low = [486, 478, 470, 462, 454, 446, 438, 430];
-  const wires = OUTS.map((o, i) => `<path id="rw${i}" d="M${outX(i)} 392V${low[i]}H${col[i]}V${end[i][1]}H${end[i][0]}" fill="none" stroke="#14171b" stroke-width="3" stroke-linejoin="round"/>`).join('');
-  const head = (x, y, w, h, rad, at, k) => `<rect x="${x + 7}" y="${y + 7}" width="${w}" height="${h}" rx="14" fill="#c99700"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#1b1f24"/><rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="11" fill="none" stroke="#454c55" stroke-width="2"/>` +
+  const wires = OUTS.map((o, i) => `<path id="rw${i}" d="M${outX(i)} 392V${low[i]}H${col[i]}V${end[i][1]}H${end[i][0]}" fill="none" stroke="#7486ad" stroke-width="3" stroke-linejoin="round"/>`).join('');
+  const head = (x, y, w, h, rad, at, k) => `<rect x="${x + 7}" y="${y + 7}" width="${w}" height="${h}" rx="14" fill="#081228"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#1b1f24" stroke="#8b97b0" stroke-width="2"/><rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="11" fill="none" stroke="#454c55" stroke-width="2"/>` +
     at.map((cy, i) => `<circle cx="${x + w / 2}" cy="${cy}" r="${rad + 3}" fill="#0b0d10"/><circle id="rl${k + i}" cx="${x + w / 2}" cy="${cy}" r="${rad}" fill="#333a42"/><path d="M${x + w / 2 - rad - 4} ${cy - 2}a${rad + 4} ${rad + 4} 0 0 1 ${2 * rad + 8} 0l-5-2a${rad} ${rad} 0 0 0 ${-2 * rad + 2} 0z" fill="#3b424b"/>`).join('');
   const led = (id, x, y) => `<circle id="${id}" cx="${x}" cy="${y}" r="6.5" fill="#59616b" stroke="#2a2f36"/>`;
   const term = (x, y) => `<rect x="${x - 11}" y="${y}" width="22" height="26" rx="3" fill="#2e7d5b"/><circle cx="${x}" cy="${y + 13}" r="7" fill="#d9dde1"/><path d="M${x - 5} ${y + 13}h10" stroke="#59616b" stroke-width="2.5"/>`;
   $('rig').innerHTML = `<rect y="238" width="330" height="44" fill="#b9c0c7"/><path d="M0 245H330M0 275H330" stroke="#8b949e" stroke-width="3"/>` + wires +
     `<rect x="439" y="230" width="14" height="290" fill="#5b636d"/><rect x="573" y="235" width="12" height="285" fill="#5b636d"/><path d="M439 230h5V520h-5zM573 235h4V520h-4z" fill="#89929c"/><rect x="416" y="514" width="60" height="14" rx="3" fill="#3b424b"/><rect x="552" y="514" width="54" height="14" rx="3" fill="#3b424b"/>` +
     head(404, 38, 84, 198, 24, [77, 137, 197], 0) + head(548, 96, 62, 148, 17, [126, 170, 214], 3) +
-    `<rect x="404" y="270" width="84" height="68" rx="10" fill="#1b1f24" stroke="#454c55" stroke-width="2"/><g id="rp"></g>
-    <rect x="37" y="127" width="276" height="276" rx="10" fill="#c99700"/><rect x="28" y="118" width="276" height="276" rx="10" fill="#eceff1"/><rect x="28" y="118" width="276" height="34" rx="10" fill="#cfd5da"/><rect x="28" y="360" width="276" height="34" rx="10" fill="#cfd5da"/><path d="M29 128V384" stroke="#fff" stroke-width="3"/>` +
-    INS.map((_, i) => `<path d="M${outX(i)} 122V${78 - i * 9}H0" fill="none" stroke="#14171b" stroke-width="3" stroke-linejoin="round" id="ri${i}"/>` + term(outX(i), 122) + led('rx' + i, outX(i), 170) + `<text x="${outX(i)}" y="194" font-size="14" text-anchor="middle" fill="#14171b">I${i}</text>`).join('') +
+    `<rect x="404" y="270" width="84" height="68" rx="10" fill="#1b1f24" stroke="#8b97b0" stroke-width="2"/><g id="rp"></g>
+    <rect x="37" y="127" width="276" height="276" rx="10" fill="#081228"/><rect x="28" y="118" width="276" height="276" rx="10" fill="#eceff1"/><rect x="28" y="118" width="276" height="34" rx="10" fill="#cfd5da"/><rect x="28" y="360" width="276" height="34" rx="10" fill="#cfd5da"/><path d="M29 128V384" stroke="#fff" stroke-width="3"/>` +
+    INS.map((_, i) => `<path d="M${outX(i)} 122V${78 - i * 9}H0" fill="none" stroke="#7486ad" stroke-width="3" stroke-linejoin="round" id="ri${i}"/>` + term(outX(i), 122) + led('rx' + i, outX(i), 170) + `<text x="${outX(i)}" y="194" font-size="14" text-anchor="middle" fill="#14171b">I${i}</text>`).join('') +
     OUTS.map((_, i) => term(outX(i), 364) + led('ro' + i, outX(i), 346) + `<text x="${outX(i)}" y="333" font-size="14" text-anchor="middle" fill="#14171b">Q${i}</text>`).join('') +
     `<text x="228" y="183" font-size="26" style="font-weight:800" fill="#14171b">PLC</text>
     <rect x="48" y="208" width="236" height="96" rx="6" fill="#0d2f5e"/><text id="rs" x="62" y="240" font-size="17" fill="#fff"></text><text id="rt" x="62" y="284" font-size="34" style="font-weight:800" fill="#fff"></text>${led('rr', 232, 273)}<text x="245" y="278" font-size="14" fill="#fff">Run</text>
-    <text x="446" y="26" font-size="22" text-anchor="middle" fill="#14171b">North-South</text><text x="579" y="84" font-size="22" text-anchor="middle" fill="#14171b">East-West</text>`;
+    <text x="446" y="26" font-size="22" text-anchor="middle" fill="#fff3d6">North-South</text><text x="579" y="84" font-size="22" text-anchor="middle" fill="#fff3d6">East-West</text>`;
 }
 const fill = (id, c) => { const e = $(id); if (e.getAttribute('fill') !== c) e.setAttribute('fill', c); };
 function rigLive() {
   INS.forEach(([n], i) => { fill('rx' + i, plc.inp[n] ? '#25c45a' : '#59616b'); });
   OUTS.forEach(([n], i) => {
-    const on = plc[n], w = $('rw' + i), c = on ? WIREC[i] : '#14171b';
+    const on = plc[n], w = $('rw' + i), c = on ? WIREC[i] : IDLE;
     fill('ro' + i, on ? '#25c45a' : '#59616b'); if (i < 6) fill('rl' + i, on ? LAMPC[i % 3] : '#333a42');
     if (w.getAttribute('stroke') !== c) { w.setAttribute('stroke', c); w.setAttribute('stroke-width', on ? 5 : 3); }
   });
